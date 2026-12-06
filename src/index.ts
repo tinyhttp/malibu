@@ -26,7 +26,7 @@ export interface CSRFOptions {
   middleware?: MiddlewareOptions
   cookie?: CookieOptions
   sessionKey?: string
-  value?: (req: CSRFRequest) => string | string[] | undefined
+  value?: (req: CSRFRequest) => unknown
   ignoreMethod?: HTTPMethod[]
   saltLength?: number
   secretLength?: number
@@ -124,9 +124,9 @@ function resolveOptions(opts: CSRFOptions): ResolvedOptions {
   }
 }
 
-function defaultValue(req: CSRFRequest): string | string[] | undefined {
+function defaultValue(req: CSRFRequest): unknown {
   return (
-    (req?.body?._csrf as string | undefined) ||
+    req?.body?._csrf ||
     req.query?._csrf ||
     req.headers['csrf-token'] ||
     req.headers['xsrf-token'] ||

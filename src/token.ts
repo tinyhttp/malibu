@@ -28,9 +28,13 @@ export class Tokens {
     return typeSafeUID(this.secretLength)
   }
 
-  verify(secret: string, token: string | string[] | undefined): boolean {
-    if (Array.isArray(token)) token = token.join('')
-    if (!token) return false
+  verify(secret: string, token: unknown): boolean {
+    // the token comes from user input (body, query, headers) and may be any JSON or query-string shape
+    if (Array.isArray(token) && token.every((part) => typeof part === 'string')) token = token.join('')
+    if (typeof token !== 'string') {
+      return false
+    }
+
     const index = token.indexOf('-')
     if (index === -1) {
       return false

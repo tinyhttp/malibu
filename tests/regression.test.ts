@@ -1,10 +1,60 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { describe, it } from 'node:test'
 import { App, type Request } from '@tinyhttp/app'
 import { cookieParser } from '@tinyhttp/cookie-parser'
 import type { CSRFRequest } from '../src/index.ts'
 import { csrf } from '../src/index.ts'
+import { Tokens } from '../src/token.ts'
 import { initApp, makeFetch } from './helper.ts'
+
+describe('Tokens.verify() with malformed input', () => {
+  const tokens = new Tokens({ saltLength: 8, secretLength: 18 })
+  const secret = tokens.secret()
+
+  for (const token of [undefined, null, 1, true, {}, { indexOf: 1 }, [1, 2], ['a', {}], 'nodash']) {
+    it(`rejects ${JSON.stringify(token)}`, () => {
+      assert.equal(tokens.verify(secret, token), false)
+    })
+  }
+
+  it('accepts a valid token', () => {
+    assert.equal(tokens.verify(secret, tokens.create(secret)), true)
+  })
+})
+
+describe('non-string tokens in the request', () => {
+  for (const _csrf of [1, {}, [{}], true]) {
+    it(`responds 403 to a json body with _csrf=${JSON.stringify(_csrf)}`, async (t) => {
+      const { fetch, server } = initApp({ middleware: 'cookie', parser: 'json' })
+      t.after(() => server.close())
+
+      const request = await fetch('/')
+      const response = await fetch('/', {
+        method: 'post',
+        body: JSON.stringify({ _csrf }),
+        headers: { cookie: request.headers.get('set-cookie') ?? '', 'content-type': 'application/json' }
+      })
+
+      assert.equal(response.status, 403)
+      assert.equal(await response.text(), 'invalid csrf token')
+    })
+  }
+
+  it('does not throw out of a bare node:http handler', async (t) => {
+    const csrfProtection = csrf()
+    const server = createServer((req, res) => {
+      const r = req as CSRFRequest
+      r.cookies = {}
+      r.body = { _csrf: 1 as never }
+      csrfProtection(r, res, () => res.end('ok'))
+    }).listen()
+    t.after(() => server.close())
+
+    const response = await makeFetch(server)('/', { method: 'post' })
+    assert.equal(response.status, 403)
+  })
+})
 
 describe('options', () => {
   it('tolerates explicitly undefined options', async (t) => {
