@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ParsedUrlQuery } from 'node:querystring'
 import { type SerializeOptions, serialize } from '@tinyhttp/cookie'
 import { sign } from '@tinyhttp/cookie-signature'
-import { Tokens } from './token'
+import { Tokens } from './token.ts'
 
 export interface CSRFRequest extends IncomingMessage {
   csrfToken(): string
@@ -26,7 +26,7 @@ export interface CSRFOptions {
   middleware?: MiddlewareOptions
   cookie?: CookieOptions
   sessionKey?: string
-  value?: (req: CSRFRequest | IncomingMessage) => string | string[]
+  value?: (req: CSRFRequest) => string | string[] | undefined
   ignoreMethod?: HTTPMethod[]
   saltLength?: number
   secretLength?: number
@@ -42,9 +42,12 @@ export type CookieOptions = SerializeOptions & {
   path?: string
 }
 
-const defaultOptions: CSRFOptions = {
+type ResolvedCookieOptions = CookieOptions & { key: string; path: string }
+
+type ResolvedOptions = Required<Omit<CSRFOptions, 'cookie'>> & { cookie: ResolvedCookieOptions }
+
+const defaultOptions: Omit<ResolvedOptions, 'cookie'> = {
   middleware: 'cookie',
-  cookie: { signed: false, key: '_csrf', path: '/' },
   sessionKey: 'session',
   ignoreMethod: ['GET', 'HEAD', 'OPTIONS'],
   saltLength: 8,
@@ -66,10 +69,7 @@ const defaultOptions: CSRFOptions = {
  * });
  */
 export function csrf(opts: CSRFOptions = {}): (req: CSRFRequest, res: ServerResponse, next: () => void) => void {
-  const options = Object.assign({}, defaultOptions, opts)
-
-  if (!options.cookie?.key) options.cookie.key = '_csrf'
-  if (!options.cookie?.path) options.cookie.path = '/'
+  const options = resolveOptions(opts)
 
   const tokens = new Tokens({
     saltLength: options.saltLength,
@@ -81,22 +81,22 @@ export function csrf(opts: CSRFOptions = {}): (req: CSRFRequest, res: ServerResp
       throw new Error('misconfigured csrf')
     }
 
-    let secret: string | undefined = getSecret(req, options.sessionKey, options.cookie, options.middleware)
-    let token: string
-
-    req.csrfToken = (): string => {
-      const newSecret =
-        options.middleware === 'session'
-          ? getSecret(req, options.sessionKey, options.cookie, options.middleware)
-          : secret
-
-      token = tokens.create(newSecret)
-      return token
-    }
+    let secret = getSecret(req, options.sessionKey, options.cookie, options.middleware)
 
     if (!secret) {
       secret = tokens.secret()
       setSecret(req, res, options.sessionKey, secret, options.cookie, options.middleware)
+    }
+
+    const currentSecret = secret
+
+    req.csrfToken = (): string => {
+      const newSecret =
+        options.middleware === 'session'
+          ? (getSecret(req, options.sessionKey, options.cookie, options.middleware) ?? currentSecret)
+          : currentSecret
+
+      return tokens.create(newSecret)
     }
 
     if (!options.ignoreMethod.includes(req.method as HTTPMethod) && !tokens.verify(secret, options.value(req))) {
@@ -109,9 +109,24 @@ export function csrf(opts: CSRFOptions = {}): (req: CSRFRequest, res: ServerResp
   }
 }
 
-function defaultValue(req: CSRFRequest): string | string[] {
+function resolveOptions(opts: CSRFOptions): ResolvedOptions {
+  const defined = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)) as CSRFOptions
+
+  return {
+    ...defaultOptions,
+    ...defined,
+    cookie: {
+      signed: false,
+      ...opts.cookie,
+      key: opts.cookie?.key || '_csrf',
+      path: opts.cookie?.path || '/'
+    }
+  }
+}
+
+function defaultValue(req: CSRFRequest): string | string[] | undefined {
   return (
-    (req?.body?._csrf as string) ||
+    (req?.body?._csrf as string | undefined) ||
     req.query?._csrf ||
     req.headers['csrf-token'] ||
     req.headers['xsrf-token'] ||
@@ -123,14 +138,14 @@ function defaultValue(req: CSRFRequest): string | string[] {
 function verifyConfiguration(
   req: CSRFRequest,
   sessionKey: string,
-  cookie: CookieOptions,
+  cookie: ResolvedCookieOptions,
   middleware: MiddlewareOptions
 ): boolean {
   if (!getSecretBag(req, sessionKey, cookie, middleware)) {
     return false
   }
 
-  if (cookie?.signed && !req?.secret) {
+  if (cookie.signed && middleware === 'cookie' && !req?.secret) {
     return false
   }
 
@@ -140,22 +155,24 @@ function verifyConfiguration(
 function getSecret(
   req: CSRFRequest,
   sessionKey: string,
-  cookie: CookieOptions,
+  cookie: ResolvedCookieOptions,
   middleware: MiddlewareOptions
 ): string | undefined {
-  const bag: Record<string, string> | undefined = getSecretBag(req, sessionKey, cookie, middleware)
+  const bag = getSecretBag(req, sessionKey, cookie, middleware)
   const key = middleware === 'cookie' ? cookie.key : 'csrfSecret'
+  const secret = bag?.[key]
 
-  return bag ? bag[key] : undefined
+  // cookie parsers may yield non-strings (e.g. `false` for a bad signature or an object for `j:` cookies)
+  return typeof secret === 'string' ? secret : undefined
 }
 
 function getSecretBag(
   req: CSRFRequest,
   sessionKey: string,
-  cookie: CookieOptions,
+  cookie: ResolvedCookieOptions,
   middleware: MiddlewareOptions
-): Record<string, string> | undefined {
-  if (middleware === 'cookie' && cookie) {
+): Record<string, unknown> | undefined {
+  if (middleware === 'cookie') {
     if (cookie.signed) {
       return req?.signedCookies
     }
@@ -170,11 +187,13 @@ function setSecret(
   res: ServerResponse,
   sessionKey: string,
   secret: string,
-  cookie: CookieOptions,
+  cookie: ResolvedCookieOptions,
   middleware: MiddlewareOptions
 ): void {
-  if (middleware === 'cookie' && cookie) {
-    const value = cookie.signed ? `s:${sign(secret, req.secret as string)}` : secret
+  if (middleware === 'cookie') {
+    // cookie parsers verify against every secret but sign with the first one
+    const signingSecret = Array.isArray(req.secret) ? req.secret[0] : req.secret
+    const value = cookie.signed ? `s:${sign(secret, signingSecret as string)}` : secret
     setCookie(res, cookie.key, value, cookie)
     return
   }
@@ -184,6 +203,9 @@ function setSecret(
 
 function setCookie(res: ServerResponse, name: string, secret: string, cookie: CookieOptions): void {
   const data = serialize(name, secret, cookie)
-  const previousHeader = (res.getHeader('set-cookie') as string[]) ?? []
-  res.setHeader('set-cookie', Array.isArray(previousHeader) ? previousHeader.concat(data) : [previousHeader, data])
+  const previousHeader = res.getHeader('set-cookie') ?? []
+  res.setHeader(
+    'set-cookie',
+    Array.isArray(previousHeader) ? previousHeader.concat(data) : [String(previousHeader), data]
+  )
 }

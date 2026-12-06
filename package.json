@@ -2,17 +2,28 @@
   "name": "malibu",
   "version": "1.0.6",
   "description": "Framework-agnostic CSRF middleware",
-  "keywords": ["csrf", "middleware", "tokens", "framework agnostic", "express", "tinyhttp", "polka", "http"],
+  "keywords": [
+    "csrf",
+    "middleware",
+    "tokens",
+    "framework agnostic",
+    "express",
+    "tinyhttp",
+    "polka",
+    "http"
+  ],
   "author": "Reinaldy Rafli <aldy505@proton.me>",
   "license": "MIT",
   "type": "module",
   "types": "./dist/index.d.ts",
   "exports": "./dist/index.js",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test": "node --test \"tests/*.test.ts\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"tests/*.test.ts\"",
     "lint": "biome lint .",
     "format": "biome format .",
     "check": "biome check .",
@@ -27,30 +38,28 @@
   },
   "homepage": "https://github.com/tinyhttp/malibu#readme",
   "directories": {
-    "test": "./test",
+    "test": "./tests",
     "lib": "./src"
   },
   "engines": {
     "node": "^12.20.0 || ^14.13.1 || >=16.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.1",
-    "@commitlint/cli": "19.5.0",
-    "@commitlint/config-conventional": "19.5.0",
-    "@tinyhttp/app": "2.4.0",
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@tinyhttp/app": "3.0.16",
     "@tinyhttp/cookie-parser": "2.0.6",
-    "@types/express-session": "1.18.0",
-    "@types/node": "22.5.5",
-    "@vitest/coverage-v8": "2.1.1",
-    "express-session": "1.18.0",
-    "husky": "9.1.6",
-    "milliparsec": "4.0.0",
-    "supertest-fetch": "2.0.0",
-    "typescript": "5.6.2",
-    "vitest": "2.1.1"
+    "@types/express-session": "1.19.0",
+    "@types/node": "26.6.11",
+    "express-session": "1.19.0",
+    "husky": "9.1.7",
+    "milliparsec": "5.1.2",
+    "typescript": "7.0.2"
   },
   "dependencies": {
-    "@tinyhttp/cookie": "2.1.1",
-    "@tinyhttp/cookie-signature": "2.1.1"
-  }
+    "@tinyhttp/cookie": "2.1.2",
+    "@tinyhttp/cookie-signature": "2.1.2"
+  },
+  "packageManager": "pnpm@12.15.0"
 }

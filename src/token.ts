@@ -1,4 +1,4 @@
-import { hash, randomBase62, timeSafeCompare, typeSafeUID } from './utils'
+import { hash, randomBase62, timeSafeCompare, typeSafeUID } from './utils.ts'
 
 interface TokenOptions {
   saltLength: number
@@ -28,10 +28,11 @@ export class Tokens {
     return typeSafeUID(this.secretLength)
   }
 
-  verify(secret: string, token: string | string[]): boolean {
+  verify(secret: string, token: string | string[] | undefined): boolean {
     if (Array.isArray(token)) token = token.join('')
-    const index = token?.indexOf('-')
-    if (index === -1 || index === undefined) {
+    if (!token) return false
+    const index = token.indexOf('-')
+    if (index === -1) {
       return false
     }
 

@@ -1,5 +1,6 @@
-import { assert, describe, it } from 'vitest'
-import { timeSafeCompare } from '../src/utils'
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { timeSafeCompare } from '../src/utils.ts'
 
 describe('timeSafeCompare() test', () => {
   it('should return true for the same value', () => {

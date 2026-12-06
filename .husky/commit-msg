@@ -1,1 +1,1 @@
-npx --no-install commitlint --config commitlint.config.mjs --edit "$1"
+pnpm exec commitlint --config commitlint.config.mjs --edit "$1"

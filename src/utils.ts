@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 
 /**
  * Generate a secure type safe UID with specified length.
@@ -11,17 +11,16 @@ export function typeSafeUID(length: number): string {
 }
 
 /**
- * Generate a (not secure) quick salt with specified length.
+ * Generate a random base62 salt with specified length.
  * Rewrite of https://github.com/crypto-utils/rndm
  * @param {Number} length Salt length
  * @returns {String} Salt
  */
 export function randomBase62(length: number): string {
   const availableCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-  const byteLength = Buffer.byteLength(availableCharacters)
   let salt = ''
   for (let i = 0; i < length; i++) {
-    salt += availableCharacters[Math.floor(byteLength * Math.random())]
+    salt += availableCharacters[randomInt(availableCharacters.length)]
   }
 
   return salt
