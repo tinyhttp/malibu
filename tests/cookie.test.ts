@@ -1,12 +1,12 @@
-import { assert, describe, it } from 'vitest'
-import { onTestFinished } from 'vitest'
-import type { CSRFOptions } from '../src/index'
-import { initApp } from './helper'
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import type { CSRFOptions } from '../src/index.ts'
+import { initApp } from './helper.ts'
 
 describe('unsigned cookie - output', () => {
-  it('should output a csrf token', async () => {
+  it('should output a csrf token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -16,16 +16,16 @@ describe('unsigned cookie - output', () => {
     assert.equal(response.status, 200)
     assert.ok(response.headers.has('set-cookie'))
     assert.ok(response.headers.get('set-cookie')?.startsWith('_csrf='))
-    assert.typeOf(body.token, 'string')
+    assert.equal(typeof body.token, 'string')
   })
 
-  it('should output a csrf token with given options (different salt & secret length)', async () => {
+  it('should output a csrf token with given options (different salt & secret length)', async (t) => {
     const options: CSRFOptions = {
       saltLength: 10,
       secretLength: 30
     }
     const { fetch, server } = initApp({ middleware: 'cookie', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -37,7 +37,7 @@ describe('unsigned cookie - output', () => {
     assert.equal(salt.length, 10)
   })
 
-  it('should output a csrf token with given options (different cookie path)', async () => {
+  it('should output a csrf token with given options (different cookie path)', async (t) => {
     const options: CSRFOptions = {
       cookie: {
         path: '/admin',
@@ -45,7 +45,7 @@ describe('unsigned cookie - output', () => {
       }
     }
     const { fetch, server } = initApp({ middleware: 'cookie', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -58,14 +58,14 @@ describe('unsigned cookie - output', () => {
     assert.ok(response.headers.has('set-cookie'))
     assert.ok(token.startsWith('virus'))
     assert.equal(path.split('Path=')[1], '/admin')
-    assert.typeOf(body.token, 'string')
+    assert.equal(typeof body.token, 'string')
   })
 })
 
 describe('unsigned cookie - req.body', () => {
-  it('should be able to pass through req.body', async () => {
+  it('should be able to pass through req.body', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie', parser: 'json' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -86,9 +86,9 @@ describe('unsigned cookie - req.body', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should not be able to pass through req.body', async () => {
+  it('should not be able to pass through req.body', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie', parser: 'json' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -117,9 +117,9 @@ describe('unsigned cookie - req.body', () => {
 })
 
 describe('unsigned cookie - req.query', () => {
-  it('should be able to pass through query', async () => {
+  it('should be able to pass through query', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -140,9 +140,9 @@ describe('unsigned cookie - req.query', () => {
 })
 
 describe('unsigned cookie - req.headers', () => {
-  it('should be able to pass through headers csrf-token', async () => {
+  it('should be able to pass through headers csrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -161,9 +161,9 @@ describe('unsigned cookie - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers xsrf-token', async () => {
+  it('should be able to pass through headers xsrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -182,9 +182,9 @@ describe('unsigned cookie - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers x-csrf-token', async () => {
+  it('should be able to pass through headers x-csrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -203,9 +203,9 @@ describe('unsigned cookie - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers x-xsrf-token', async () => {
+  it('should be able to pass through headers x-xsrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')
@@ -226,9 +226,9 @@ describe('unsigned cookie - req.headers', () => {
 })
 
 describe('reusable token', () => {
-  it('a', async () => {
+  it('a', async (t) => {
     const { fetch, server } = initApp({ middleware: 'cookie' })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
     const request = await fetch('/')

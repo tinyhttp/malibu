@@ -1,12 +1,14 @@
 import { randomBytes } from 'node:crypto'
-import { App } from '@tinyhttp/app'
+import { once } from 'node:events'
+import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type { Request, Response } from '@tinyhttp/app'
+import { App } from '@tinyhttp/app'
 import { cookieParser } from '@tinyhttp/cookie-parser'
 import session from 'express-session'
 import { json, urlencoded } from 'milliparsec'
-import { makeFetch } from 'supertest-fetch'
-import { csrf } from '../src/index'
-import type { CSRFOptions, CSRFRequest } from '../src/index'
+import type { CSRFOptions, CSRFRequest } from '../src/index.ts'
+import { csrf } from '../src/index.ts'
 
 type ParserOptions = 'urlencoded' | 'json' | ''
 type MiddlewareOptions = 'cookie' | 'signedCookie' | 'session'
@@ -57,4 +59,13 @@ function parseOptions(options: CSRFOptions, middleware: MiddlewareOptions) {
     return { cookie: { signed: true } }
   }
   return options
+}
+
+export function makeFetch(server: Server) {
+  const listening = server.listening ? Promise.resolve() : once(server, 'listening')
+  return async (path: string, init?: RequestInit) => {
+    await listening
+    const { port } = server.address() as AddressInfo
+    return fetch(`http://127.0.0.1:${port}${path}`, init)
+  }
 }

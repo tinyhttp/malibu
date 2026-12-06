@@ -1,16 +1,16 @@
-import { assert, describe, it } from 'vitest'
-import { onTestFinished } from 'vitest'
-import type { CSRFOptions } from '../src/index'
-import { initApp } from './helper'
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import type { CSRFOptions } from '../src/index.ts'
+import { initApp } from './helper.ts'
 
 const options: CSRFOptions = {
   middleware: 'session'
 }
 
 describe('session - output', () => {
-  it('should output a csrf token', async () => {
+  it('should output a csrf token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -19,16 +19,16 @@ describe('session - output', () => {
 
     assert.equal(response.status, 200)
     assert.ok(response.headers.has('set-cookie'))
-    assert.typeOf(body.token, 'string')
+    assert.equal(typeof body.token, 'string')
   })
 
-  it('should output a csrf token with given options (different salt & secret length)', async () => {
+  it('should output a csrf token with given options (different salt & secret length)', async (t) => {
     const saltySecret: CSRFOptions = {
       saltLength: 10,
       secretLength: 30
     }
     const { fetch, server } = initApp({ middleware: 'session', options: { ...options, ...saltySecret } })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -42,9 +42,9 @@ describe('session - output', () => {
 })
 
 describe('session - req.body', () => {
-  it('should be able to pass through req.body', async () => {
+  it('should be able to pass through req.body', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', parser: 'json', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -65,9 +65,9 @@ describe('session - req.body', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should not be able to pass through req.body', async () => {
+  it('should not be able to pass through req.body', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', parser: 'json', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -96,9 +96,9 @@ describe('session - req.body', () => {
 })
 
 describe('session - req.query', () => {
-  it('should be able to pass through query', async () => {
+  it('should be able to pass through query', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -120,9 +120,9 @@ describe('session - req.query', () => {
 })
 
 describe('session - req.headers', () => {
-  it('should be able to pass through headers csrf-token', async () => {
+  it('should be able to pass through headers csrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -142,9 +142,9 @@ describe('session - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers xsrf-token', async () => {
+  it('should be able to pass through headers xsrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -164,9 +164,9 @@ describe('session - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers x-csrf-token', async () => {
+  it('should be able to pass through headers x-csrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -186,9 +186,9 @@ describe('session - req.headers', () => {
     assert.equal(body.message, 'hello')
   })
 
-  it('should be able to pass through headers x-xsrf-token', async () => {
+  it('should be able to pass through headers x-xsrf-token', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 
@@ -210,9 +210,9 @@ describe('session - req.headers', () => {
 })
 
 describe('reusable token', () => {
-  it('a', async () => {
+  it('a', async (t) => {
     const { fetch, server } = initApp({ middleware: 'session', options })
-    onTestFinished(() => {
+    t.after(() => {
       server.close()
     })
 

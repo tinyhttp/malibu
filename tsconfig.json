@@ -4,20 +4,19 @@
     "outDir": "dist",
     "declarationDir": "dist",
     "target": "ES2019",
-    "module": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "declaration": true,
-    "preserveSymlinks": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "isolatedModules": true,
-    "esModuleInterop": true,
-    "downlevelIteration": true,
     "noUnusedLocals": true,
     "noImplicitAny": false,
     "noUnusedParameters": true,
-    "preserveConstEnums": true,
     "skipLibCheck": true,
-    "moduleResolution": "Node",
     "forceConsistentCasingInFileNames": true,
-    "allowSyntheticDefaultImports": true
+    "types": ["node"]
   },
-  "exclude": ["tests", "examples", "dist", "vitest.config.ts"]
+  "include": ["src"]
 }
