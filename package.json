@@ -27,7 +27,8 @@
     "lint": "biome lint .",
     "format": "biome format .",
     "check": "biome check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "prepublishOnly": "pnpm build"
   },
   "repository": {
     "type": "git",
