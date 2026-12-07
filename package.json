@@ -31,7 +31,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tinyhttp/malibu"
+    "url": "git+https://github.com/tinyhttp/malibu.git"
   },
   "bugs": {
     "url": "https://github.com/tinyhttp/malibu/issues"
